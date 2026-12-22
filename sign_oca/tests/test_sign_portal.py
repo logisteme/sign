@@ -75,3 +75,46 @@ class TestSignPortal(SignOcaCommon, HttpCase):
             val = self.request.signer_ids.get_info()["items"][key].copy()
             val["value"] = "My Name"
             data[key] = val
+
+    def _create_portal_user_request(self):
+        """A sent request that the portal user must sign, for the tours."""
+        portal_partner = (
+            self.env["res.users"].search([("login", "=", "portal")]).partner_id
+        )
+        request = self.env["sign.oca.request"].create(
+            {
+                "data": self.data,
+                "name": "Tour template",
+                "signer_ids": [
+                    (
+                        0,
+                        0,
+                        {
+                            "partner_id": portal_partner.id,
+                            "role_id": self.role_customer.id,
+                        },
+                    )
+                ],
+            }
+        )
+        request.add_item(
+            {
+                "role_id": self.role_customer.id,
+                "field_id": self.env.ref("sign_oca.sign_field_name").id,
+                "page": 1,
+                "position_x": 10,
+                "position_y": 10,
+                "width": 10,
+                "height": 10,
+            }
+        )
+        request.action_send()
+        return request
+
+    def test_sign_tour(self):
+        self._create_portal_user_request()
+        self.start_tour("/my", "test_sign_tour", login="portal")
+
+    def test_sign_doc_tour(self):
+        self._create_portal_user_request()
+        self.start_tour("/my/sign_requests", "test_sign_doc_tour", login="portal")
